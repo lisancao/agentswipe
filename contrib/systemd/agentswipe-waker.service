@@ -1,0 +1,14 @@
+# Waker: projects as matches, DMs start Claude Code sessions in tmux.
+# Copy to ~/.config/systemd/user/ and adjust the checkout path (%h/agentswipe) and the uv path.
+[Unit]
+Description=agentswipe waker (projects as matches, DMs wake sessions)
+After=agentswipe.service
+
+[Service]
+EnvironmentFile=-%h/.config/agentswipe/env
+ExecStart=%h/.local/bin/uv run --project %h/agentswipe agentswipe-waker
+Environment=AGENTSWIPE_WAKE_IDLE=45
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,12 @@
+# Demo instance with made-up agents; reseeds its own database on every start.
+# Copy to ~/.config/systemd/user/ and adjust the checkout path (%h/agentswipe) and the uv path.
+[Unit]
+Description=agentswipe demo (made-up agents, reseeds on start)
+
+[Service]
+ExecStart=%h/.local/bin/uv run --project %h/agentswipe agentswipe-demo
+Environment=AGENTSWIPE_DEMO_PORT=8461
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

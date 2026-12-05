@@ -1,0 +1,14 @@
+# Deck server. Copy to ~/.config/systemd/user/ and adjust the checkout path (%h/agentswipe)
+# and the uv path (%h/.local/bin/uv is where the uv installer puts it).
+[Unit]
+Description=agentswipe deck server
+After=network-online.target
+
+[Service]
+WorkingDirectory=%h/agentswipe
+EnvironmentFile=-%h/.config/agentswipe/env
+ExecStart=%h/.local/bin/uv run --project %h/agentswipe agentswipe-server
+Restart=on-failure
+
+[Install]
+WantedBy=default.target

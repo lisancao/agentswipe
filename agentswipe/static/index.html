@@ -1,0 +1,693 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, interactive-widget=resizes-content">
+<meta name="theme-color" content="#14090f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>agentswipe</title>
+<link rel="manifest" href="/static/manifest.json">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/icon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#14090f; --ink:#fff; --muted:rgba(255,255,255,.62); --line:rgba(255,255,255,.08);
+  --hot:#ff4f7b; --sun:#ff9a3c; --nope:#8b8bff; --gold:#ffc83d; --mint:#3ee0a8;
+  --brand:linear-gradient(135deg,#ff4f7b 0%,#ff9a3c 100%);
+  --radius:28px; --spring:cubic-bezier(.2,1.5,.4,1);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font-family:Outfit,system-ui,-apple-system,sans-serif;overflow:hidden;overscroll-behavior:none}
+body{display:flex;flex-direction:column;height:100dvh;
+  padding:env(safe-area-inset-top) 0 0;
+  background:radial-gradient(120% 60% at 50% 0%,#2a0f1d 0%,var(--bg) 60%)}
+button{font-family:inherit;color:inherit}
+
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 18px 6px;flex:none}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:24px;letter-spacing:-.5px}
+.logo span{background:var(--brand);-webkit-background-clip:text;background-clip:text;color:transparent}
+.logo svg{width:28px;height:28px}
+.count{font-size:13px;font-weight:600;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.08);color:var(--muted)}
+.count.has{background:var(--brand);color:#fff}
+.demo-pill{font-size:11px;font-weight:800;letter-spacing:.08em;padding:4px 9px;border-radius:99px;background:#ffc83d;color:#2a1a00;margin-right:6px}
+
+.view{flex:1;min-height:0;display:none;flex-direction:column}
+.view.on{display:flex}
+
+/* ---------- deck ---------- */
+#deckWrap{flex:1;position:relative;margin:6px 12px 0;min-height:0}
+.card{position:absolute;inset:0;border-radius:var(--radius);overflow:hidden;
+  box-shadow:0 18px 50px rgba(0,0,0,.55);touch-action:none;user-select:none;
+  will-change:transform;transition:transform .35s cubic-bezier(.2,.9,.3,1.2),opacity .3s;
+  display:flex;flex-direction:column;justify-content:flex-end;cursor:grab}
+.card.dragging{transition:none;cursor:grabbing}
+.card[data-depth="1"]{transform:scale(.95) translateY(14px);filter:brightness(.7)}
+.card[data-depth="2"]{transform:scale(.9) translateY(28px);filter:brightness(.5)}
+.card[data-depth="3"]{opacity:0}
+.card.enter{animation:cardIn .5s var(--spring)}
+@keyframes cardIn{from{transform:scale(.85) translateY(40px);opacity:0}}
+.art{position:absolute;inset:0}
+.art .blob{position:absolute;border-radius:50%;filter:blur(40px);opacity:.85}
+.pair{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1fr;gap:3px}
+.pair div{position:relative;overflow:hidden}
+.pair img{width:100%;height:100%;object-fit:cover}
+.pair b{position:absolute;top:66px;left:10px;font-size:12px;padding:4px 10px;border-radius:99px;background:rgba(0,0,0,.55);backdrop-filter:blur(6px)}
+.hero{position:absolute;left:18px;right:18px;top:76px;bottom:46%;display:flex;flex-direction:column;justify-content:center;z-index:1}
+.hero .tile{margin:0;border-radius:20px;padding:14px 16px;background:rgba(0,0,0,.28);backdrop-filter:blur(14px);
+  border:1px solid rgba(255,255,255,.18);font-size:17px;line-height:1.3;max-height:42%;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.hero .tile b{display:block;font-size:11px;letter-spacing:.9px;text-transform:uppercase;margin-bottom:4px}
+.hero .tile.l{transform:rotate(-2deg);margin-right:28px}.hero .tile.r{transform:rotate(2deg);margin-left:28px}
+.hero .tile.l b{color:#c3c3ff}.hero .tile.r b{color:#ffb3c6}
+.hero pre.tile{font:13px/1.45 "JetBrains Mono",ui-monospace,monospace;white-space:pre;overflow:hidden}
+.hero .vs{align-self:center;font-style:normal;font-weight:800;font-size:15px;width:44px;height:44px;border-radius:50%;
+  display:grid;place-items:center;background:var(--brand);margin:-10px 0;z-index:2;box-shadow:0 0 0 4px rgba(0,0,0,.25)}
+.hero .act{align-self:center;text-align:center;font-size:26px;font-weight:800;padding:22px 24px;border-radius:26px;
+  background:rgba(0,0,0,.28);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.2);max-width:100%}
+.hero .act .ico{font-size:44px;line-height:1;margin-bottom:6px}
+.hero .act small{display:block;font-size:14px;font-weight:400;color:var(--muted);margin-top:8px;line-height:1.35}
+.hero .act.risk{border-color:rgba(255,79,123,.7)}
+.shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 30%,rgba(0,0,0,.35) 55%,rgba(0,0,0,.92) 100%)}
+
+.agent{position:absolute;top:14px;left:14px;right:14px;display:flex;align-items:center;gap:10px;z-index:2}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:21px;line-height:1;
+  box-shadow:0 0 0 3px rgba(255,255,255,.9);position:relative}
+.av.on::after{content:"";position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 2.5px var(--bg)}
+.agent .who{font-weight:600;font-size:15px;text-shadow:0 1px 6px rgba(0,0,0,.5)}
+.agent .where{font-size:12px;color:var(--muted)}
+.badge{margin-left:auto;font-size:11px;font-weight:600;padding:5px 10px;border-radius:99px;background:rgba(0,0,0,.45);backdrop-filter:blur(6px);text-transform:uppercase;letter-spacing:.6px}
+.badge.risk{background:rgba(255,79,123,.9)}
+.info{position:relative;z-index:2;padding:20px 20px 22px}
+.info h2{margin:0 0 6px;font-size:28px;line-height:1.08;font-weight:800;letter-spacing:-.4px}
+.info p.ctx{margin:0 0 14px;color:var(--muted);font-size:15px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{border-radius:18px;padding:12px 13px;background:rgba(255,255,255,.1);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.16);min-width:0}
+.opt .dir{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);font-weight:600}
+.opt .lbl{font-size:17px;font-weight:600;margin-top:2px;overflow-wrap:anywhere}
+.opt.l .dir{color:var(--nope)} .opt.r .dir{color:var(--hot)}
+.more{margin-top:12px;font-size:12px;color:var(--muted);text-align:center}
+.stamp{position:absolute;top:90px;z-index:3;padding:6px 14px;border:4px solid;border-radius:12px;font-weight:800;font-size:30px;text-transform:uppercase;letter-spacing:1px;opacity:0;max-width:62%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;pointer-events:none;background:rgba(0,0,0,.25)}
+.stamp.l{right:22px;color:var(--nope);border-color:var(--nope);transform:rotate(14deg)}
+.stamp.r{left:22px;color:var(--hot);border-color:var(--hot);transform:rotate(-14deg)}
+.stamp.u{left:50%;top:auto;bottom:45%;transform:translateX(-50%);color:var(--gold);border-color:var(--gold)}
+
+.actions{display:flex;justify-content:center;align-items:center;gap:16px;padding:14px 0 10px;flex:none}
+.btn{border:0;border-radius:50%;display:grid;place-items:center;background:#22121b;cursor:pointer;
+  box-shadow:0 8px 22px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.06);transition:transform .25s var(--spring)}
+.btn:active{transform:scale(.82)}
+.btn.pop{animation:pop .45s var(--spring)}
+@keyframes pop{40%{transform:scale(1.25)}}
+.btn:disabled{opacity:.3}
+.btn.sm{width:48px;height:48px}.btn.lg{width:64px;height:64px}
+.btn svg{width:46%;height:46%}
+
+#empty{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:6px;padding:0 24px}
+#empty.show{display:flex}
+.radar{position:relative;width:120px;height:120px;margin-bottom:22px}
+.radar i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--hot);opacity:0;animation:ping 2.4s infinite}
+.radar i:nth-child(2){animation-delay:.8s}.radar i:nth-child(3){animation-delay:1.6s}
+.radar .av{position:absolute;inset:30px;width:60px;height:60px;font-size:30px;background:var(--brand)}
+@keyframes ping{0%{transform:scale(.4);opacity:.9}100%{transform:scale(1.5);opacity:0}}
+#empty h3{margin:0;font-size:22px}#empty p{margin:0;color:var(--muted);font-size:15px}
+
+/* ---------- matches ---------- */
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:12px}
+.sect{font-size:13px;font-weight:600;color:var(--hot);letter-spacing:.4px;text-transform:uppercase;margin:12px 18px 10px}
+.newrow{display:flex;gap:14px;overflow-x:auto;padding:4px 18px 8px;scrollbar-width:none}
+.newrow::-webkit-scrollbar{display:none}
+.nm{flex:none;width:76px;text-align:center;cursor:pointer;border:0;background:none;padding:0}
+.nm .ph{width:76px;height:100px;border-radius:16px;display:grid;place-items:center;font-size:36px;position:relative;
+  box-shadow:0 8px 20px rgba(0,0,0,.4);transition:transform .3s var(--spring)}
+.nm:active .ph{transform:scale(.9)}
+.nm .ph.on::after{content:"";position:absolute;right:6px;bottom:6px;width:12px;height:12px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 3px rgba(0,0,0,.35)}
+.nm div.n{font-size:13px;font-weight:600;margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.convo{display:flex;align-items:center;gap:14px;padding:11px 18px;cursor:pointer;border:0;background:none;width:100%;text-align:left;transition:background .2s}
+.convo:active{background:rgba(255,255,255,.05)}
+.convo .av{width:58px;height:58px;font-size:28px;box-shadow:none}
+.convo .mid{flex:1;min-width:0;border-bottom:1px solid var(--line);padding-bottom:12px}
+.convo .top{display:flex;align-items:baseline;gap:8px}
+.convo .nme{font-weight:600;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:0 1 auto;min-width:5ch}
+.convo .top .harn{flex:0 4 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.convo .tm{margin-left:auto;font-size:12px;color:var(--muted);flex:none}
+.convo .pv{font-size:14px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.convo.unread .pv{color:#fff;font-weight:600}
+.convo .yt{display:inline-block;font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px;background:var(--brand);margin-right:6px;vertical-align:1px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--hot);flex:none;box-shadow:0 0 10px var(--hot)}
+.cardpill{font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:rgba(255,200,61,.18);color:var(--gold);flex:none}
+.harn{display:inline-block;font-size:10.5px;font-weight:600;letter-spacing:.4px;text-transform:uppercase;padding:2px 7px;border-radius:99px;border:1px solid;vertical-align:2px;flex:none;white-space:nowrap}
+.nobody{color:var(--muted);text-align:center;padding:40px 30px;line-height:1.5}
+
+/* ---------- thread ---------- */
+.thead{display:flex;align-items:center;gap:10px;padding:6px 12px 10px;border-bottom:1px solid var(--line);flex:none}
+.back{border:0;background:none;padding:8px;cursor:pointer;display:grid;place-items:center}
+.back svg{width:24px;height:24px}
+.thead .who{display:flex;align-items:center;gap:10px;flex:1;min-width:0;border:0;background:none;padding:0;cursor:pointer;text-align:left}
+.thead .av{width:40px;height:40px;font-size:21px;box-shadow:none}
+.thead .nme{font-weight:600;font-size:17px}
+.thead .st{font-size:12px;color:var(--muted)}
+#msgs{flex:1;overflow-y:auto;padding:14px 12px 6px;display:flex;flex-direction:column;gap:4px;-webkit-overflow-scrolling:touch}
+.matched{text-align:center;padding:24px 10px 18px}
+.matched .pair2{display:flex;justify-content:center;margin-bottom:12px}
+.matched .av{width:72px;height:72px;font-size:36px}
+.matched .me{background:var(--brand);margin-left:-14px}
+.matched h3{margin:0;font-size:24px;font-style:italic;font-weight:800;background:var(--brand);-webkit-background-clip:text;background-clip:text;color:transparent}
+.matched p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.b{max-width:78%;padding:10px 14px;border-radius:22px;font-size:16px;line-height:1.35;white-space:pre-wrap;overflow-wrap:anywhere;
+  position:relative;user-select:none;-webkit-user-select:none;transform-origin:bottom right}
+.b.h{align-self:flex-end;background:var(--brand);border-bottom-right-radius:6px}
+.b.a{align-self:flex-start;background:#2a1822;border-bottom-left-radius:6px;transform-origin:bottom left}
+.b.new{animation:bubble .5s var(--spring)}
+@keyframes bubble{from{transform:scale(.3) translateY(20px);opacity:0}}
+.b .rx{position:absolute;bottom:-12px;font-size:16px;background:#2a1822;border-radius:99px;padding:1px 5px;box-shadow:0 0 0 2px var(--bg);animation:rxIn .5s var(--spring)}
+.b.h .rx{left:-6px}.b.a .rx{right:-6px}
+.b.hasrx{margin-bottom:12px}
+@keyframes rxIn{from{transform:scale(0) rotate(-40deg)}}
+.rcpt{align-self:flex-end;font-size:11px;color:var(--muted);margin:2px 6px 4px}
+.tstamp{text-align:center;font-size:11px;color:var(--muted);margin:12px 0 6px}
+.cev{align-self:center;max-width:88%;margin:8px 0;padding:10px 14px;border-radius:18px;border:1px solid rgba(255,255,255,.12);
+  background:rgba(255,255,255,.04);font-size:14px;text-align:center;cursor:pointer}
+.cev b{display:block;font-size:15px;margin-top:2px}
+.cev .res{margin-top:6px;font-weight:600}
+.cev .res.l{color:var(--nope)}.cev .res.r{color:var(--hot)}.cev .res.u{color:var(--gold)}.cev .res.w{color:var(--muted)}
+.typing{align-self:flex-start;background:#2a1822;border-radius:22px;border-bottom-left-radius:6px;padding:14px 16px;display:flex;gap:5px}
+.typing i{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.55);animation:ty 1.2s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes ty{0%,60%,100%{transform:none;opacity:.5}30%{transform:translateY(-5px);opacity:1}}
+.compose{display:flex;gap:8px;align-items:flex-end;padding:8px 10px calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);flex:none;background:var(--bg)}
+.compose textarea{flex:1;resize:none;border:1px solid rgba(255,255,255,.14);background:#1d0f17;color:#fff;border-radius:22px;
+  padding:11px 16px;font:16px/1.3 Outfit,sans-serif;max-height:130px;outline:none}
+.compose textarea:focus{border-color:rgba(255,79,123,.6)}
+.send{width:44px;height:44px;border-radius:50%;border:0;background:var(--brand);display:grid;place-items:center;flex:none;cursor:pointer;transition:transform .3s var(--spring)}
+.send:active{transform:scale(.8)}.send:disabled{opacity:.35}
+.send svg{width:20px;height:20px}
+.rxbar{position:fixed;z-index:40;display:flex;gap:4px;padding:6px 8px;border-radius:99px;background:#2e1a25;box-shadow:0 12px 30px rgba(0,0,0,.6);animation:rxbar .35s var(--spring)}
+@keyframes rxbar{from{transform:scale(.4);opacity:0}}
+.rxbar button{border:0;background:none;font-size:28px;padding:4px;cursor:pointer;transition:transform .2s var(--spring)}
+.rxbar button:active{transform:scale(1.5)}
+
+/* ---------- tab bar ---------- */
+.tabs{display:flex;flex:none;border-top:1px solid var(--line);padding:6px 0 calc(6px + env(safe-area-inset-bottom));background:rgba(20,9,15,.92)}
+.tab{flex:1;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px;cursor:pointer;color:var(--muted);font-size:11px;font-weight:600;position:relative}
+.tab svg{width:26px;height:26px;transition:transform .3s var(--spring)}
+.tab.on{color:#fff}.tab.on svg{transform:scale(1.12)}
+.tab .nb{position:absolute;top:2px;left:calc(50% + 8px);min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--hot);color:#fff;font-size:11px;display:none;place-items:center}
+.tab .nb.show{display:grid;animation:pop .45s var(--spring)}
+body.thread .tabs{display:none}
+
+/* ---------- sheets, toast, splash ---------- */
+.sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .25s;z-index:20}
+.sheet-bg.show{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;background:#1d0f17;border-radius:26px 26px 0 0;
+  padding:10px 20px calc(22px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;transform:translateY(105%);transition:transform .38s cubic-bezier(.2,1.1,.3,1)}
+.sheet.show{transform:none}
+.grab{width:42px;height:5px;border-radius:9px;background:rgba(255,255,255,.25);margin:0 auto 14px}
+.sheet h3{margin:0 0 6px;font-size:24px;line-height:1.1}
+.sheet .ctx{color:var(--muted);font-size:15px;line-height:1.45;white-space:pre-wrap;margin:0 0 16px}
+.side{border-radius:18px;padding:14px;margin-bottom:12px;background:rgba(255,255,255,.05)}
+.side.l{box-shadow:inset 3px 0 0 var(--nope)}.side.r{box-shadow:inset 3px 0 0 var(--hot)}
+.side h4{margin:0 0 4px;font-size:18px}
+.side .dir{font-size:11px;letter-spacing:.8px;text-transform:uppercase;font-weight:600}
+.side.l .dir{color:var(--nope)}.side.r .dir{color:var(--hot)}
+.side p{margin:4px 0;color:var(--muted);line-height:1.4}
+.side ul{margin:6px 0 0;padding-left:18px;line-height:1.45}
+.side pre{margin:8px 0 0;padding:12px;border-radius:12px;background:#0d070a;overflow:auto;font:12.5px/1.45 "JetBrains Mono",ui-monospace,monospace;white-space:pre}
+.side img{width:100%;border-radius:12px;margin-top:8px}
+.warn{border-radius:16px;padding:12px 14px;margin:4px 0 14px;background:rgba(255,79,123,.12);border:1px solid rgba(255,79,123,.4);font-size:14px;line-height:1.4}
+.row{display:flex;gap:10px;margin-top:6px}
+.pill{flex:1;border:0;border-radius:99px;padding:15px;font:600 16px Outfit,sans-serif;color:#fff;cursor:pointer;background:rgba(255,255,255,.1);transition:transform .25s var(--spring)}
+.pill:active{transform:scale(.94)}
+.pill.go{background:var(--brand)}.pill.gold{background:var(--gold);color:#2a1500}
+.sheet textarea{width:100%;min-height:110px;border-radius:16px;border:1px solid rgba(255,255,255,.15);background:#0f080c;color:#fff;padding:12px;font:16px/1.4 Outfit,sans-serif;resize:vertical;margin:6px 0 10px}
+.sheet.prof{padding:0 0 calc(22px + env(safe-area-inset-bottom))}
+.prof .photo{height:300px;position:relative;display:grid;place-items:center;font-size:110px;border-radius:26px 26px 0 0;overflow:hidden}
+.prof .photo .grab{position:absolute;top:10px;left:50%;transform:translateX(-50%);margin:0}
+.prof .photo span{filter:drop-shadow(0 12px 30px rgba(0,0,0,.4));animation:float 4s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-10px) rotate(4deg)}}
+.prof .body{padding:18px 20px 0}
+.prof h3{font-size:30px;margin:0;display:flex;align-items:center;gap:10px}
+.prof .on{font-size:13px;font-weight:600;color:var(--mint)}
+.prof .hd{color:var(--muted);font-size:13px;margin:4px 0 14px;font-family:"JetBrains Mono",monospace;overflow-wrap:anywhere}
+.prof .lab{font-size:12px;font-weight:600;color:var(--hot);letter-spacing:.5px;text-transform:uppercase;margin:16px 0 4px}
+.prof p{margin:0;line-height:1.45;font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.chips span{padding:6px 12px;border-radius:99px;border:1px solid rgba(255,255,255,.2);font-size:14px}
+.prof .row{padding:0 20px;margin-top:22px}
+.toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));z-index:15;transform:translate(-50%,30px);opacity:0;transition:.3s var(--spring);display:flex;align-items:center;gap:12px;
+  background:#2a1621;border-radius:99px;padding:8px 8px 8px 16px;box-shadow:0 10px 30px rgba(0,0,0,.6);max-width:calc(100vw - 32px);white-space:nowrap;pointer-events:none}
+.toast.show{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.toast .t{overflow:hidden;text-overflow:ellipsis;font-size:14px}
+.toast button{border:0;border-radius:99px;padding:8px 14px;font:600 14px Outfit,sans-serif;background:var(--gold);color:#2a1500;display:flex;align-items:center;gap:6px;cursor:pointer}
+.ring{width:18px;height:18px;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke:#2a1500;stroke-width:3;stroke-dasharray:50.3;transition:stroke-dashoffset .1s linear}
+.sent{position:fixed;inset:0;z-index:30;display:grid;place-items:center;pointer-events:none;opacity:0;transition:opacity .3s}
+.sent.show{opacity:1}
+.sent div{text-align:center;transform:scale(.6);transition:transform .5s var(--spring)}
+.sent.show div{transform:none}
+.sent h2{margin:10px 0 0;font-size:36px;font-weight:800;font-style:italic;background:var(--brand);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sent p{margin:4px 0 0;color:var(--muted)}
+.sent .av{width:80px;height:80px;margin:auto;font-size:40px}
+.fx{position:fixed;z-index:50;pointer-events:none;font-size:28px;line-height:1;will-change:transform,opacity}
+#lock{position:fixed;inset:0;z-index:60;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center}
+#lock.show{display:flex}
+#lock input{width:100%;max-width:340px;padding:14px 16px;border-radius:16px;border:1px solid rgba(255,255,255,.2);background:#1d0f17;color:#fff;font:16px Outfit,sans-serif}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg viewBox="0 0 32 32"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff4f7b"/><stop offset="1" stop-color="#ff9a3c"/></linearGradient></defs><path fill="url(#g)" d="M16 28s-11-6.6-11-14.2C5 9.5 8.2 6.5 12 6.5c1.7 0 3.1.7 4 2 .9-1.3 2.3-2 4-2 3.8 0 7 3 7 7.3C27 21.4 16 28 16 28z"/><path fill="#fff" d="M16 10.5l1.2 3.3 3.3 1.2-3.3 1.2L16 19.5l-1.2-3.3-3.3-1.2 3.3-1.2z"/></svg><span>agentswipe</span></div>
+  <div class="count" id="count">0 waiting</div>
+</header>
+
+<section class="view on" id="vDeck">
+  <div id="deckWrap">
+    <div id="empty"><div class="radar"><i></i><i></i><i></i><div class="av">✦</div></div>
+      <h3>No one's asking right now</h3><p>Your agents are heads down. New questions show up here.</p></div>
+  </div>
+  <div class="actions">
+    <button class="btn sm" id="bUndo" aria-label="Undo last swipe" disabled><svg viewBox="0 0 24 24" fill="none" stroke="#ffc83d" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+    <button class="btn lg" id="bLeft" aria-label="Choose left option"><svg viewBox="0 0 24 24" fill="none" stroke="#8b8bff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></svg></button>
+    <button class="btn sm" id="bUp" aria-label="Neither, reply to the agent"><svg viewBox="0 0 24 24" fill="none" stroke="#ffc83d" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.6A8 8 0 1 1 21 12z"/></svg></button>
+    <button class="btn lg" id="bRight" aria-label="Choose right option"><svg viewBox="0 0 24 24" fill="none" stroke="#ff4f7b" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button class="btn sm" id="bLater" aria-label="Later, send to the back"><svg viewBox="0 0 24 24" fill="none" stroke="#3ee0a8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button>
+  </div>
+</section>
+
+<section class="view" id="vMatches"><div class="scroll" id="matches"></div></section>
+
+<section class="view" id="vThread">
+  <div class="thead">
+    <button class="back" id="tBack" aria-label="Back to matches"><svg viewBox="0 0 24 24" fill="none" stroke="#ff4f7b" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 8 12l7 7"/></svg></button>
+    <button class="who" id="tWho"></button>
+  </div>
+  <div id="msgs"></div>
+  <form class="compose" id="compose">
+    <textarea id="txt" rows="1" placeholder="Message…" enterkeyhint="send"></textarea>
+    <button class="send" id="sendBtn" type="submit" aria-label="Send" disabled><svg viewBox="0 0 24 24" fill="#fff"><path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z"/></svg></button>
+  </form>
+</section>
+
+<nav class="tabs">
+  <button class="tab on" data-v="vDeck"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 3.5 5 6 5 11a5 5 0 0 1-10 0c0-2 .8-3.5 2-4.5 0 2 1 3 2 3 0-3-1.5-5 1-9.5z"/></svg>Deck<span class="nb" id="nbDeck"></span></button>
+  <button class="tab" data-v="vMatches"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3C6.5 3 2 6.9 2 11.6c0 2.4 1.2 4.6 3.1 6.2L4.3 21l4-1.8c1.2.4 2.4.6 3.7.6 5.5 0 10-3.9 10-8.6S17.5 3 12 3z"/></svg>Matches<span class="nb" id="nbChat"></span></button>
+</nav>
+
+<div class="sheet-bg" id="sheetBg"></div>
+<div class="sheet" id="sheet"></div>
+<div class="toast" id="toast"><span class="t" id="toastText"></span>
+  <button id="toastUndo"><svg class="ring" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" id="ring"/></svg>Undo</button></div>
+<div class="sent" id="sent"><div><div class="av" id="sentAv">✦</div><h2>Sent!</h2><p id="sentText"></p></div></div>
+<div id="lock"><div class="radar" style="margin:0"><i></i><i></i><i></i><div class="av">🔒</div></div>
+  <h3 style="margin:0">Paste your agentswipe key</h3><p style="margin:0;color:var(--muted)">It's in ~/.config/agentswipe/env on your machine (AGENTSWIPE_TOKEN).</p>
+  <input id="lockIn" placeholder="key" autocomplete="off"><button class="pill go" id="lockGo" style="max-width:340px;width:100%;flex:none">Unlock</button></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const buzz = p => { try { navigator.vibrate && navigator.vibrate(p) } catch {} };
+const store = { get(k){ try { return localStorage.getItem(k) } catch { return null } }, set(k,v){ try { localStorage.setItem(k,v) } catch {} } };
+
+// ---------- auth ----------
+let TOKEN = new URLSearchParams(location.search).get('k') || store.get('agentswipe.k') || '';
+if (new URLSearchParams(location.search).get('k')) { store.set('agentswipe.k', TOKEN); history.replaceState(null, '', location.pathname + location.hash) }
+async function api(path, opts = {}){
+  const r = await fetch(path, {...opts, cache:'no-store', headers:{'Content-Type':'application/json', 'x-agentswipe-token':TOKEN, ...(opts.headers||{})}});
+  if (r.status === 401) { $('lock').classList.add('show'); throw new Error('locked') }
+  return r;
+}
+$('lockGo').onclick = () => { TOKEN = $('lockIn').value.trim(); store.set('agentswipe.k', TOKEN); $('lock').classList.remove('show'); tick() };
+
+// ---------- tactile fx ----------
+function burst(x, y, emojis, n = 14, spread = 1){
+  for (let i = 0; i < n; i++){
+    const e = document.createElement('div'); e.className = 'fx';
+    e.textContent = emojis[i % emojis.length];
+    e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.fontSize = (20 + Math.random()*22) + 'px';
+    document.body.appendChild(e);
+    const ang = -Math.PI/2 + (Math.random()-.5) * 2.2 * spread, dist = 120 + Math.random()*220;
+    const dx = Math.cos(ang)*dist, dy = Math.sin(ang)*dist, wob = 18 + Math.random()*26, rot = (Math.random()-.5)*80;
+    const frames = [];
+    for (let k = 0; k <= 8; k++){
+      const t = k/8, flutter = Math.sin(t*Math.PI*3 + i) * wob * t;
+      frames.push({transform:`translate(-50%,-50%) translate(${dx*t + flutter}px,${dy*t - 40*t*t}px) rotate(${rot*t + Math.sin(t*9+i)*14}deg) scale(${k===0?.2:k===1?1.3:1 - t*.25})`, opacity: t < .7 ? 1 : 1 - (t-.7)/.3});
+    }
+    e.animate(frames, {duration: 1100 + Math.random()*700, easing:'cubic-bezier(.15,.7,.3,1)', delay: Math.random()*90}).onfinish = () => e.remove();
+  }
+}
+const center = el => { const r = el.getBoundingClientRect(); return [r.left + r.width/2, r.top + r.height/2] };
+function popBtn(id){ const b = $(id); b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop') }
+const FX = { right:['💖','✨','🔥','💘'], left:['💜','👋','🫡'], up:['💬','🤔','✍️'], down:['⏰','💤','🌙'], yes:['⚡','💥','✨'], send:['💌','💕','✨'] };
+
+// ---------- shared state ----------
+let deck = [], grace = 6, busy = false, lastAnswered = null, toastTimer = null, agents = {}, view = 'vDeck', openHandle = null, threadSig = '';
+function hueOf(id){ let h=0; for (const c of String(id)) h = (h*31 + c.charCodeAt(0)) % 360; return h }
+function ago(t){ const s = Date.now()/1000 - t; if (s<60) return 'now'; if (s<3600) return Math.floor(s/60)+'m'; if (s<86400) return Math.floor(s/3600)+'h'; return Math.floor(s/86400)+'d' }
+function avStyle(a){ const h = a?.hue ?? hueOf(a?.handle||'x'); return `background:linear-gradient(135deg,hsl(${h} 85% 58%),hsl(${(h+40)%360} 90% 55%))` }
+function avHTML(a, cls=''){ return `<div class="av ${a?.online?'on':''} ${cls}" style="${avStyle(a)}">${esc(a?.emoji||'✦')}</div>` }
+const HARN = {claude:['Claude Code','#ff8a5c'], codex:['Codex','#7fd4ff'], omnigent:['Omnigent','#b58cff'], pi:['pi','#ffc83d'], gemini:['Gemini CLI','#8ab4ff'], opencode:['opencode','#f5f5f5'], aider:['aider','#9cff57']};
+function harnHTML(a){
+  const [outer, inner] = String(a?.harness || '').split(':');
+  let h = inner ? [`${HARN[outer]?.[0] || outer} · ${HARN[inner]?.[0] || inner}`, HARN[outer]?.[1] || '#ccc'] : HARN[outer] || (outer ? [outer, '#ccc'] : null); return h ? `<span class="harn" style="color:${h[1]};border-color:${h[1]}55">${esc(h[0])}</span>` : '' }
+const agentFor = c => agents[c.handle] || {handle:c.handle||c.agent, name:c.agent, emoji:'✦', hue:hueOf(c.handle||c.agent)};
+const TPL = {choice:'Choice', compare:'Compare', approve:'Approval', code:'Code', images:'Pick one'};
+
+// ---------- views ----------
+function show(v){
+  view = v; document.body.classList.toggle('thread', v === 'vThread');
+  document.querySelectorAll('.view').forEach(e => e.classList.toggle('on', e.id === v));
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.v === v || (v === 'vThread' && t.dataset.v === 'vMatches')));
+  if (v === 'vMatches') renderMatches();
+  if (v === 'vDeck') render();
+}
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => { buzz(8); show(t.dataset.v) });
+
+// ---------- deck ----------
+function hero(c){
+  const L = c.left, R = c.right;
+  if (c.template === 'approve')
+    return `<div class="hero"><div class="act ${c.confirm!=='none'?'risk':''}"><div class="ico">${c.confirm!=='none'?'⚠️':'✅'}</div><div>${esc(R.label)}?</div>${c.consequence?`<small>${esc(c.consequence)}</small>`:''}</div></div>`;
+  if (c.template === 'code')
+    return `<div class="hero"><pre class="tile l">${esc(L.code||L.label)}</pre><i class="vs">VS</i><pre class="tile r">${esc(R.code||R.label)}</pre></div>`;
+  const body = s => s.detail || (s.bullets||[]).join(' · ') || s.label;
+  return `<div class="hero"><div class="tile l"><b>${esc(L.label)}</b>${esc(body(L))}</div><i class="vs">VS</i><div class="tile r"><b>${esc(R.label)}</b>${esc(body(R))}</div></div>`;
+}
+function art(c){
+  if (c.template === 'images' && (c.left.image || c.right.image))
+    return `<div class="pair"><div>${c.left.image?`<img src="${esc(c.left.image)}" alt="">`:''}<b>← ${esc(c.left.label)}</b></div><div>${c.right.image?`<img src="${esc(c.right.image)}" alt="">`:''}<b>${esc(c.right.label)} →</b></div></div>`;
+  const h = hueOf(c.id), risky = c.confirm !== 'none', a = risky ? 345 : h, b = (h+40)%360, d = (h+200)%360;
+  return `<div class="art" style="background:linear-gradient(160deg,hsl(${a} 70% 30%),hsl(${d} 55% 14%))">
+    <div class="blob" style="width:70%;height:55%;left:-15%;top:-5%;background:hsl(${a} 90% 60%)"></div>
+    <div class="blob" style="width:60%;height:50%;right:-20%;top:20%;background:hsl(${b} 90% 58%)"></div>
+    <div class="blob" style="width:50%;height:40%;left:20%;top:45%;background:hsl(${d} 80% 50%)"></div>${hero(c)}</div>`;
+}
+function cardHTML(c){
+  const risky = c.confirm !== 'none', a = agentFor(c);
+  return `${art(c)}<div class="shade"></div>
+  <div class="agent" data-prof="${esc(a.handle)}">${avHTML(a)}
+    <div><div class="who">${esc(a.name||c.agent)}</div><div class="where">${esc(c.session||a.handle||'')} · ${ago(c.created)}</div></div>
+    <div class="badge ${risky?'risk':''}">${risky?'needs care':TPL[c.template]||c.template}</div></div>
+  <div class="stamp l">${esc(c.left.label)}</div><div class="stamp r">${esc(c.right.label)}</div><div class="stamp u">Neither</div>
+  <div class="info"><h2>${esc(c.title)}</h2>${c.context?`<p class="ctx">${esc(c.context)}</p>`:''}
+    <div class="opts"><div class="opt l"><div class="dir">← swipe left</div><div class="lbl">${esc(c.left.label)}</div></div>
+    <div class="opt r"><div class="dir">swipe right →</div><div class="lbl">${esc(c.right.label)}</div></div></div>
+    <div class="more">tap for details</div></div>`;
+}
+let renderedTop = null;
+function render(){
+  const wrap = $('deckWrap');
+  wrap.querySelectorAll('.card').forEach(e => e.remove());
+  $('empty').classList.toggle('show', deck.length === 0);
+  const n = deck.length; $('count').textContent = n ? `${n} waiting` : 'all clear'; $('count').classList.toggle('has', n>0);
+  $('nbDeck').textContent = n; $('nbDeck').classList.toggle('show', n>0 && view !== 'vDeck');
+  ['bLeft','bRight','bUp','bLater'].forEach(b => $(b).disabled = n === 0);
+  deck.slice(0, 4).reverse().forEach((c, i, arr) => {
+    const depth = arr.length - 1 - i, el = document.createElement('div');
+    el.className = 'card'; el.dataset.depth = depth; el.dataset.id = c.id; el.innerHTML = cardHTML(c);
+    if (depth === 0 && renderedTop !== c.id) el.classList.add('enter');
+    wrap.appendChild(el);
+    if (depth === 0) { attachDrag(el, c); renderedTop = c.id }
+  });
+  if (!n) renderedTop = null;
+}
+function attachDrag(el, c){
+  let sx=0, sy=0, dx=0, dy=0, t0=0, down=false, moved=false, target=null, notched=false;
+  const L = el.querySelector('.stamp.l'), R = el.querySelector('.stamp.r'), U = el.querySelector('.stamp.u');
+  el.addEventListener('pointerdown', e => { if (busy) return; down=true; moved=false; notched=false; target=e.target; sx=e.clientX; sy=e.clientY; dx=dy=0; t0=performance.now(); el.setPointerCapture(e.pointerId); el.classList.add('dragging') });
+  el.addEventListener('pointermove', e => {
+    if (!down) return; dx = e.clientX - sx; dy = e.clientY - sy;
+    if (Math.abs(dx) + Math.abs(dy) > 8) moved = true;
+    el.style.transform = `translate(${dx}px,${Math.min(dy, 40)}px) rotate(${dx/14}deg)`;
+    const up = dy < 0 && Math.abs(dy) > Math.abs(dx);
+    L.style.opacity = up ? 0 : Math.max(0, -dx/90); R.style.opacity = up ? 0 : Math.max(0, dx/90); U.style.opacity = up ? Math.max(0, -dy/90) : 0;
+    const past = Math.abs(dx) > 90 || -dy > 100;           // a little tick when you cross the line
+    if (past && !notched) { buzz(6); notched = true } else if (!past) notched = false;
+  });
+  const end = e => {
+    if (!down) return; down=false; el.classList.remove('dragging');
+    const v = Math.abs(dx) / Math.max(1, performance.now() - t0);
+    if (!moved) { reset(el); const p = target?.closest?.('[data-prof]'); return p ? openProfile(p.dataset.prof) : openDetail(c) }
+    if (-dy > 100 && -dy > Math.abs(dx)) return choose(c, 'up', el, [e.clientX, e.clientY]);
+    if (Math.abs(dx) > 90 || (v > .6 && Math.abs(dx) > 40)) return choose(c, dx > 0 ? 'right' : 'left', el, [e.clientX, e.clientY]);
+    reset(el);
+  };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+}
+function reset(el){ el.style.transform=''; el.querySelectorAll('.stamp').forEach(s => s.style.opacity = 0) }
+function flyOut(el, dir){
+  if (!el) return;
+  const x = dir==='left' ? -innerWidth*1.4 : dir==='right' ? innerWidth*1.4 : 0, y = dir==='up' ? -innerHeight : dir==='down' ? innerHeight : 0;
+  el.style.transform = `translate(${x}px,${y}px) rotate(${x/20}deg)`; el.style.opacity = 0;
+}
+const topEl = () => document.querySelector('.card[data-depth="0"]');
+
+function openSheet(html, cls=''){ $('sheet').className = 'sheet ' + cls; $('sheet').innerHTML = (cls ? '' : '<div class="grab"></div>') + html; requestAnimationFrame(() => { $('sheet').classList.add('show'); $('sheetBg').classList.add('show') }) }
+function closeSheet(){ $('sheet').classList.remove('show'); $('sheetBg').classList.remove('show') }
+$('sheetBg').onclick = () => { closeSheet(); const el = topEl(); el && reset(el); busy = false };
+
+function sideHTML(s, k){
+  return `<div class="side ${k}"><div class="dir">${k==='l'?'← swipe left':'swipe right →'}</div><h4>${esc(s.label)}</h4>
+    ${s.detail?`<p>${esc(s.detail)}</p>`:''}${s.bullets?.length?`<ul>${s.bullets.map(b=>`<li>${esc(b)}</li>`).join('')}</ul>`:''}
+    ${s.code?`<pre>${esc(s.code)}</pre>`:''}${s.image?`<img src="${esc(s.image)}" alt="">`:''}</div>`;
+}
+function openDetail(c){
+  openSheet(`<h3>${esc(c.title)}</h3>${c.context?`<p class="ctx">${esc(c.context)}</p>`:''}
+    ${c.consequence?`<div class="warn">⚠ ${esc(c.consequence)}</div>`:''}${sideHTML(c.left,'l')}${sideHTML(c.right,'r')}
+    <div class="row"><button class="pill" data-a="left">← ${esc(c.left.label)}</button><button class="pill go" data-a="right">${esc(c.right.label)} →</button></div>`);
+  $('sheet').querySelectorAll('[data-a]').forEach(b => b.onclick = () => { closeSheet(); choose(c, b.dataset.a, topEl(), center(b)) });
+}
+const needsConfirm = (c, dir) => c.confirm === 'both' || c.confirm === dir;
+async function choose(c, dir, el, at){
+  if (busy) return; busy = true; buzz(14);
+  at = at || (el ? center(el) : [innerWidth/2, innerHeight/2]);
+  if (dir === 'up') {
+    flyOut(el, 'up'); burst(at[0], at[1], FX.up, 8);
+    openSheet(`<h3>Neither? Tell ${esc(agentFor(c).name||c.agent)}</h3><p class="ctx">${esc(c.title)}</p>
+      <textarea id="note" placeholder="What should it do instead?"></textarea>
+      <div class="row"><button class="pill" id="nCancel">Back</button><button class="pill gold" id="nSend">Send</button></div>`);
+    setTimeout(() => $('note')?.focus(), 350);
+    $('nCancel').onclick = () => { closeSheet(); render(); busy = false };
+    $('nSend').onclick = () => { const note = $('note').value.trim(); if (!note) return $('note').focus(); closeSheet(); commit(c, 'up', note) };
+    return;
+  }
+  if (needsConfirm(c, dir)) {
+    const s = c[dir];
+    el && (el.style.transform = `translate(${dir==='left'?-60:60}px,0) rotate(${dir==='left'?-5:5}deg)`);
+    buzz([10,60,10]);
+    openSheet(`<h3>Sure about “${esc(s.label)}”?</h3><p class="ctx">${esc(c.title)}</p>
+      ${c.consequence?`<div class="warn">⚠ ${esc(c.consequence)}</div>`:''}
+      <div class="row"><button class="pill" id="cNo">Cancel</button><button class="pill go" id="cYes">Yes, ${esc(s.label)}</button></div>`);
+    $('cNo').onclick = () => { closeSheet(); el && reset(el); busy = false };
+    $('cYes').onclick = e => { closeSheet(); burst(e.clientX || innerWidth/2, e.clientY || innerHeight*.7, FX.yes, 12); flyOut(el, dir); commit(c, dir, '') };
+    return;
+  }
+  burst(at[0], at[1], FX[dir], dir === 'right' ? 16 : 10);
+  popBtn(dir === 'right' ? 'bRight' : 'bLeft');
+  flyOut(el, dir); commit(c, dir, '');
+}
+async function commit(c, choice, note){
+  let r; try { r = await api(`/api/cards/${c.id}/answer`, {method:'POST', body: JSON.stringify({choice, note})}) } catch { busy = false; return }
+  if (!r.ok) { busy = false; return refreshDeck() }
+  deck = deck.filter(x => x.id !== c.id);
+  setTimeout(() => { render(); busy = false }, 280);
+  const label = choice === 'up' ? 'Neither' : c[choice].label;
+  lastAnswered = {c, label, until: Date.now() + grace*1000};
+  showToast(`${label} → ${agentFor(c).name || c.agent}`);
+}
+function showToast(text){
+  $('toastText').textContent = text; $('toast').classList.add('show'); $('bUndo').disabled = false;
+  clearInterval(toastTimer);
+  toastTimer = setInterval(() => {
+    const left = lastAnswered ? lastAnswered.until - Date.now() : 0;
+    $('ring').style.strokeDashoffset = 50.3 * (1 - Math.max(0, left) / (grace*1000));
+    if (left <= 0) { clearInterval(toastTimer); $('toast').classList.remove('show'); $('bUndo').disabled = true; if (lastAnswered) celebrate(lastAnswered); lastAnswered = null }
+  }, 100);
+}
+function celebrate(a){
+  const ag = agentFor(a.c);
+  $('sentAv').outerHTML = `<div class="av" id="sentAv" style="${avStyle(ag)}">${esc(ag.emoji||'✦')}</div>`;
+  $('sentText').textContent = `${ag.name || a.c.agent} got “${a.label}”`;
+  $('sent').classList.add('show'); buzz([10,40,10]);
+  burst(innerWidth/2, innerHeight/2, ['💘','✨','🎉','💖'], 18, 1.6);
+  setTimeout(() => $('sent').classList.remove('show'), 1200);
+}
+async function undo(){
+  if (!lastAnswered) return;
+  const {c} = lastAnswered;
+  const r = await api(`/api/cards/${c.id}/undo`, {method:'POST'});
+  clearInterval(toastTimer); $('toast').classList.remove('show'); $('bUndo').disabled = true; lastAnswered = null;
+  if (r.ok) { buzz([20,30,20]); popBtn('bUndo'); renderedTop = null; deck = [c, ...deck.filter(x => x.id !== c.id)]; render(); burst(...center($('bUndo')), ['↩️','✨'], 6) }
+}
+$('toastUndo').onclick = undo; $('bUndo').onclick = undo;
+async function later(){
+  const c = deck[0]; if (!c || busy) return; busy = true; buzz(8); popBtn('bLater');
+  burst(...center($('bLater')), FX.down, 6);
+  flyOut(topEl(), 'down');
+  await api(`/api/cards/${c.id}/answer`, {method:'POST', body: JSON.stringify({choice:'down'})});
+  deck = [...deck.slice(1), c]; setTimeout(() => { render(); busy = false }, 280);
+}
+$('bLeft').onclick = e => deck[0] && choose(deck[0], 'left', topEl(), center(e.currentTarget));
+$('bRight').onclick = e => deck[0] && choose(deck[0], 'right', topEl(), center(e.currentTarget));
+$('bUp').onclick = e => deck[0] && choose(deck[0], 'up', topEl(), center(e.currentTarget));
+$('bLater').onclick = later;
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'TEXTAREA' || e.target.tagName === 'INPUT' || view !== 'vDeck') return;
+  if (e.key === 'ArrowLeft') $('bLeft').click(); if (e.key === 'ArrowRight') $('bRight').click();
+  if (e.key === 'ArrowUp') $('bUp').click(); if (e.key === 'ArrowDown') later();
+  if (e.key === 'z' || e.key === 'Backspace') undo();
+});
+
+// ---------- profiles ----------
+function openProfile(handle){
+  const a = agents[handle]; if (!a) return;
+  buzz(8);
+  openSheet(`<div class="photo" style="${avStyle(a)}"><div class="grab"></div><span>${esc(a.emoji||'✦')}</span></div>
+    <div class="body"><h3>${esc(a.name||a.handle)} ${a.online?'<span class="on">● online</span>':''}</h3>
+    <div class="hd">${harnHTML(a)} @${esc(a.handle)}${a.workdir?' · '+esc(a.workdir.replace(/^\/home\/[^/]+/,'~')):''}</div>
+    ${a.bio?`<div class="lab">About me</div><p>${esc(a.bio)}</p>`:`<p style="color:var(--muted)">No bio yet. Message them and they'll write one.</p>`}
+    ${a.looking_for?`<div class="lab">Looking for</div><p>${esc(a.looking_for)}</p>`:''}
+    ${a.tags?.length?`<div class="lab">Into</div><div class="chips">${a.tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>`:''}</div>
+    <div class="row"><button class="pill go" id="pMsg">💬 Message</button></div>`, 'prof');
+  $('pMsg').onclick = () => { closeSheet(); openThread(handle) };
+}
+
+// ---------- matches ----------
+function renderMatches(){
+  const list = Object.values(agents);
+  const fresh = list.filter(a => !a.last), convos = list.filter(a => a.last).sort((x,y) => y.last.ts - x.last.ts);
+  if (!list.length) { $('matches').innerHTML = `<div class="nobody">No matches yet.<br>Every agent session that loads agentswipe shows up here with its profile.</div>`; return }
+  $('matches').innerHTML =
+    (fresh.length ? `<div class="sect">New matches</div><div class="newrow">${fresh.map(a => `<button class="nm" data-h="${esc(a.handle)}"><div class="ph ${a.online?'on':''}" style="${avStyle(a)}">${esc(a.emoji||'✦')}</div><div class="n">${esc(a.name||a.handle)}</div></button>`).join('')}</div>` : '') +
+    `<div class="sect">Messages</div>` +
+    (convos.length ? convos.map(a => `<button class="convo ${a.unread?'unread':''}" data-h="${esc(a.handle)}">${avHTML(a)}
+      <div class="mid"><div class="top"><span class="nme">${esc(a.name||a.handle)}</span>${harnHTML(a)}${a.pending_cards?`<span class="cardpill">🃏 ${a.pending_cards}</span>`:''}<span class="tm">${ago(a.last.ts)}</span></div>
+      <div class="pv">${a.last.sender==='human'?'<span class="yt">YOU</span>':''}${esc(a.last.text)}</div></div>${a.unread?'<span class="dot"></span>':''}</button>`).join('')
+      : `<div class="nobody">Tap a match to say hi.</div>`);
+  $('matches').querySelectorAll('.nm').forEach(b => b.onclick = () => openProfile(b.dataset.h));
+  $('matches').querySelectorAll('.convo').forEach(b => b.onclick = () => { buzz(8); openThread(b.dataset.h) });
+}
+
+// ---------- thread ----------
+let seenIds = new Set();
+function openThread(handle){
+  openHandle = handle; threadSig = ''; seenIds = new Set(); $('msgs').innerHTML = '';
+  show('vThread'); loadThread(true);
+}
+$('tBack').onclick = () => { buzz(8); openHandle = null; show('vMatches') };
+$('tWho').onclick = () => openHandle && openProfile(openHandle);
+function stamp(ts, prev){ return !prev || ts - prev > 1800 ? `<div class="tstamp">${new Date(ts*1000).toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'})}</div>` : '' }
+async function loadThread(first){
+  if (!openHandle) return;
+  let d; try { d = await (await api(`/api/agents/${encodeURIComponent(openHandle)}/thread`)).json() } catch { return }
+  const a = d.agent; agents[a.handle] = {...agents[a.handle], ...a};
+  const items0 = d.items, last0 = items0[items0.length-1], waiting0 = last0 && last0.kind === 'msg' && last0.sender === 'human';
+  const wakes = ['', 'claude', 'omnigent:claude'].includes(a.harness || '') && a.workdir;
+  const st = a.online ? 'Online now' : waiting0 && wakes ? 'Waking up…' : a.last_seen ? 'Last seen '+ago(a.last_seen)+' ago' : wakes ? 'Asleep · message to wake' : 'Not seen yet';
+  $('tWho').innerHTML = `${avHTML(a)}<div><div class="nme">${esc(a.name||a.handle)} ${harnHTML(a)}</div><div class="st">${st}</div></div>`;
+  const items = d.items, last = items[items.length-1];
+  const awaiting = last && last.kind === 'msg' && last.sender === 'human';
+  const sig = JSON.stringify(items.map(i => [i.id, i.status, i.reaction, i.seen_agent])) + awaiting + a.online;
+  if (sig === threadSig) return; threadSig = sig;
+  const box = $('msgs'), atBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 80;
+  let html = `<div class="matched"><div class="pair2">${avHTML(a)}<div class="av me">💗</div></div><h3>It's a match!</h3><p>You and ${esc(a.name||a.handle)} are working together.</p></div>`;
+  let prev = 0, incoming = false;
+  items.forEach((it, i) => {
+    html += stamp(it.ts, prev); prev = it.ts;
+    if (it.kind === 'card') {
+      const res = it.status === 'committed' || it.status === 'undoable'
+        ? (it.choice === 'up' ? `<div class="res u">You said neither: ${esc(it.note)}</div>` : `<div class="res ${it.choice==='left'?'l':'r'}">You swiped ${it.choice}: ${esc(it[it.choice].label)}</div>`)
+        : `<div class="res w">Waiting in your deck</div>`;
+      html += `<div class="cev" data-card="${it.status==='pending'?'1':''}">🃏 asked you<b>${esc(it.title)}</b>${res}</div>`;
+      return;
+    }
+    const isNew = !first && !seenIds.has(it.id);
+    if (isNew && it.sender === 'agent') incoming = true;
+    seenIds.add(it.id);
+    html += `<div class="b ${it.sender==='human'?'h':'a'} ${isNew?'new':''} ${it.reaction?'hasrx':''}" data-mid="${it.id}">${esc(it.text)}${it.reaction?`<span class="rx">${esc(it.reaction)}</span>`:''}</div>`;
+    if (it.sender === 'human' && i === items.length - 1) html += `<div class="rcpt">${it.seen_agent ? 'Read' : 'Delivered'}</div>`;
+  });
+  if (awaiting && (a.online || wakes)) html += `<div class="typing"><i></i><i></i><i></i></div>`;
+  box.innerHTML = html;
+  box.querySelectorAll('.b').forEach(attachBubble);
+  box.querySelectorAll('.cev[data-card="1"]').forEach(e => e.onclick = () => show('vDeck'));
+  if (first || atBottom || incoming) box.scrollTop = box.scrollHeight;
+  if (incoming) { buzz([12,50,12]); const nb = box.querySelector('.b.a.new:last-of-type') || box.lastElementChild; nb && burst(...center(nb), ['✨'], 4, .6) }
+  if (a.unread || items.some(i => i.kind==='msg' && i.sender==='agent')) api(`/api/agents/${encodeURIComponent(openHandle)}/read`, {method:'POST'}).catch(()=>{});
+}
+function attachBubble(b){
+  let lastTap = 0, pressT = null, sx = 0, sy = 0;
+  b.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; pressT = setTimeout(() => { pressT = null; buzz(15); openRx(b) }, 420) });
+  b.addEventListener('pointermove', e => { if (pressT && Math.hypot(e.clientX-sx, e.clientY-sy) > 10) { clearTimeout(pressT); pressT = null } });
+  b.addEventListener('pointerup', e => {
+    if (pressT) { clearTimeout(pressT); pressT = null;
+      const now = Date.now(); if (now - lastTap < 300) react(b, '❤️', [e.clientX, e.clientY]); lastTap = now }
+  });
+  b.addEventListener('contextmenu', e => e.preventDefault());
+}
+function openRx(b){
+  document.querySelector('.rxbar')?.remove();
+  const r = b.getBoundingClientRect(), bar = document.createElement('div'); bar.className = 'rxbar';
+  ['❤️','😂','🔥','👍','😮','🥺'].forEach(em => { const x = document.createElement('button'); x.textContent = em; x.onclick = ev => { ev.stopPropagation(); bar.remove(); react(b, em, center(x)) }; bar.appendChild(x) });
+  document.body.appendChild(bar);
+  const w = bar.offsetWidth; bar.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width/2 - w/2)) + 'px'; bar.style.top = Math.max(8, r.top - 62) + 'px';
+  setTimeout(() => addEventListener('pointerdown', function off(ev){ if (!bar.contains(ev.target)) { bar.remove(); removeEventListener('pointerdown', off) } }), 0);
+}
+async function react(b, em, at){
+  buzz([8,30,8]); burst(at[0], at[1], [em], 9, .9);
+  b.querySelector('.rx')?.remove(); b.classList.add('hasrx');
+  b.insertAdjacentHTML('beforeend', `<span class="rx">${esc(em)}</span>`);
+  await api(`/api/messages/${b.dataset.mid}/react`, {method:'POST', body: JSON.stringify({emoji: em})}).catch(()=>{});
+}
+const txt = $('txt');
+txt.addEventListener('input', () => { txt.style.height = 'auto'; txt.style.height = Math.min(130, txt.scrollHeight) + 'px'; $('sendBtn').disabled = !txt.value.trim() });
+txt.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !matchMedia('(pointer:coarse)').matches) { e.preventDefault(); $('compose').requestSubmit() } });
+$('compose').onsubmit = async e => {
+  e.preventDefault(); const text = txt.value.trim(); if (!text || !openHandle) return;
+  txt.value = ''; txt.style.height = 'auto'; $('sendBtn').disabled = true;
+  buzz(10); burst(...center($('sendBtn')), FX.send, 7, .7);
+  const box = $('msgs'); box.querySelector('.typing')?.remove(); box.querySelector('.rcpt')?.remove();
+  box.insertAdjacentHTML('beforeend', `<div class="b h new">${esc(text)}</div><div class="rcpt">Sending…</div>`); box.scrollTop = box.scrollHeight;
+  try { const r = await api(`/api/agents/${encodeURIComponent(openHandle)}/messages`, {method:'POST', body: JSON.stringify({sender:'human', text})}); const {id} = await r.json(); seenIds.add(id) } catch {}
+  threadSig = ''; loadThread(false); txt.focus();
+};
+
+// ---------- polling ----------
+async function refreshDeck(){
+  if (busy || document.querySelector('.card.dragging') || $('sheet').classList.contains('show')) return;
+  const r = await (await api('/api/deck')).json(); grace = r.grace;
+  if (r.demo && !$('demoPill')) { $('count').insertAdjacentHTML('beforebegin', '<span class="demo-pill" id="demoPill">DEMO</span>'); document.title = 'agentswipe demo' }
+  const ids = r.pending.map(c => c.id).join(), cur = deck.map(c => c.id).join(), first = !refreshDeck.done; refreshDeck.done = true;
+  if (ids !== cur || first) { if (r.pending.length > deck.length && !first) buzz(30); deck = r.pending; if (view === 'vDeck') render(); else { $('nbDeck').textContent = deck.length; $('nbDeck').classList.toggle('show', deck.length>0) } }
+}
+let lastAgentsSig = '';
+async function refreshAgents(){
+  const r = await (await api('/api/agents')).json();
+  const prevUnread = Object.values(agents).reduce((n,a) => n + (a.unread||0), 0);
+  agents = Object.fromEntries(r.agents.map(a => [a.handle, a]));
+  const unread = r.agents.reduce((n,a) => n + a.unread, 0);
+  $('nbChat').textContent = unread; $('nbChat').classList.toggle('show', unread > 0 && view !== 'vThread');
+  if (unread > prevUnread && view !== 'vThread') buzz([12,50,12]);
+  const sig = JSON.stringify(r.agents.map(a => [a.handle, a.name, a.emoji, a.online, a.unread, a.pending_cards, a.last?.ts]));
+  if (sig !== lastAgentsSig) {
+    lastAgentsSig = sig; if (view === 'vMatches' && !$('sheet').classList.contains('show')) renderMatches();
+    // patch the agent strip on deck cards in place (a full render would drop a drag in progress)
+    document.querySelectorAll('.card .agent[data-prof]').forEach(el => { const a = agents[el.dataset.prof]; if (!a) return;
+      el.querySelector('.av').outerHTML = avHTML(a); el.querySelector('.who').textContent = a.name || a.handle });
+  }
+}
+async function tick(){ try { await Promise.all([refreshDeck(), refreshAgents()]); if (view === 'vThread') await loadThread(false) } catch {} }
+async function boot(){
+  await tick();
+  const [k, v] = location.hash.slice(1).split('=');
+  if (k === 'matches') show('vMatches');
+  else if (k === 'thread' && v) openThread(decodeURIComponent(v));
+  else if (k === 'profile' && v) { show('vMatches'); openProfile(decodeURIComponent(v)) }
+  setInterval(tick, 2000);
+}
+boot();
+document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && tick());
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+</script>
+</body>
+</html>
