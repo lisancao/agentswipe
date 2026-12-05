@@ -35,6 +35,8 @@ TMUX = ["tmux", "-L", TMUX_SOCKET, *(["-f", str(Path(TMUX_CONF).expanduser())] i
 # Extra tmux options set on each woken session, so a session manager can list it:
 # comma-separated name=value pairs, {handle} is replaced, e.g. "@kind=claude,@label=swipe/{handle}".
 TMUX_OPTIONS = os.environ.get("AGENTSWIPE_TMUX_OPTIONS", "")
+# Extra Claude Code flags for woken sessions, e.g. "--allow-dangerously-skip-permissions". None by default.
+WAKE_FLAGS = shlex.split(os.environ.get("AGENTSWIPE_WAKE_FLAGS", ""))
 CLAUDE = os.environ.get("AGENTSWIPE_CLAUDE") or shutil.which("claude") or str(HOME / ".local/bin/claude")
 USER_NAME = os.environ.get("AGENTSWIPE_USER_NAME", "").strip()
 WHO = USER_NAME or "the user"
@@ -196,7 +198,7 @@ def wake_prompt(a: sqlite3.Row, con: sqlite3.Connection) -> str:
 def wake(a: sqlite3.Row, con: sqlite3.Connection) -> None:
     name = session_name(a["handle"])
     extra = [f"{k}={os.environ[k]}" for k in ("AGENTSWIPE_URL", "AGENTSWIPE_TOKEN") if k in os.environ]
-    cmd = ["env", f"AGENTSWIPE_HANDLE={a['handle']}", *extra, CLAUDE, "--allow-dangerously-skip-permissions",
+    cmd = ["env", f"AGENTSWIPE_HANDLE={a['handle']}", *extra, CLAUDE, *WAKE_FLAGS,
            "--dangerously-load-development-channels", "server:agentswipe",
            "-n", f"agentswipe: {a['name']}"[:60], wake_prompt(a, con)]
     r = tmux("new-session", "-d", "-s", name, "-c", a["workdir"], shlex.join(cmd))
